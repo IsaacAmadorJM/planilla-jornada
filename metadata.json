@@ -1,0 +1,6 @@
+{
+  "name": "Registro de Tabacos",
+  "description": "Aplicación profesional para el registro y control de cosecha de tabaco, control de cortadores, rendimiento y despacho de camiones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
