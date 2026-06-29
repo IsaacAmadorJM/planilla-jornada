@@ -103,6 +103,16 @@ export default function CounterScreen({
     setIncompleteList(prev => prev.filter((_, i) => i !== index));
   };
 
+  const handleEditIncomplete = (index: number, currentStems: number) => {
+    const newValStr = window.prompt("Modificar cantidad de tallos para este tabaco incompleto:", currentStems.toString());
+    if (newValStr !== null) {
+      const stems = parseInt(newValStr, 10);
+      if (!isNaN(stems) && stems > 0) {
+        setIncompleteList(prev => prev.map((val, idx) => idx === index ? stems : val));
+      }
+    }
+  };
+
   const handleSave = () => {
     if (completeCount === 0 && incompleteList.length === 0) {
       alert('No hay tabacos ni tallos para registrar.');
@@ -368,10 +378,16 @@ export default function CounterScreen({
                     exit={{ opacity: 0, scale: 0.8 }}
                     className="bg-secondary-container text-on-secondary-container px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 shadow-sm border border-secondary-fixed"
                   >
-                    <span>{stems} tallos</span>
+                    <span 
+                      onClick={() => handleEditIncomplete(index, stems)}
+                      className="cursor-pointer hover:underline"
+                      title="Haz clic para modificar la cantidad de tallos"
+                    >
+                      {stems} tallos
+                    </span>
                     <button
                       onClick={() => handleRemoveIncomplete(index)}
-                      className="hover:bg-on-secondary-container/20 rounded-full p-0.5 transition-colors"
+                      className="hover:bg-on-secondary-container/20 rounded-full p-0.5 transition-colors cursor-pointer"
                       aria-label="Eliminar"
                     >
                       <X className="w-3.5 h-3.5" />

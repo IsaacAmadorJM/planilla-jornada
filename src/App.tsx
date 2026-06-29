@@ -180,7 +180,7 @@ export default function App() {
   const handleSaveRecord = (cutterId: number, completeTabacos: number, incompletes: number[]) => {
     const updatedCutters = cutters.map(c => {
       if (c.id === cutterId && c.block === selectedBlock) {
-        const totalCompleted = c.tabacos + completeCountWithRendimientoFactor(c, completeTabacos);
+        const totalCompleted = c.tabacos + completeTabacos;
         
         // Append history entries
         const currentHistory = c.history ? [...c.history] : [];
@@ -205,6 +205,37 @@ export default function App() {
     setCutters(withRendimiento);
     syncStorage(withRendimiento, logs, jornadaActive, selectedBlock);
     triggerToast('Registro guardado');
+  };
+
+  const handleUpdateActiveShipment = (cutterId: number, completeTabacos: number, incompletes: number[]) => {
+    const updatedCutters = cutters.map(c => {
+      if (c.id === cutterId && c.block === selectedBlock) {
+        // Filter out history items that belong to the current active shipment (no dispatchTime)
+        const oldHistory = c.history ? c.history.filter(h => !!h.dispatchTime) : [];
+        
+        // Construct new history items for this shipment
+        const newHistory = [...oldHistory];
+        for (let i = 0; i < completeTabacos; i++) {
+          newHistory.push({ type: 'complete', quantity: 42 });
+        }
+        incompletes.forEach(stems => {
+          newHistory.push({ type: 'incomplete', quantity: stems });
+        });
+
+        return {
+          ...c,
+          tabacos: completeTabacos, // Overwrite with new total
+          incompletes: incompletes, // Overwrite with new list
+          history: newHistory
+        };
+      }
+      return c;
+    });
+
+    const withRendimiento = recalculateCutterRendimiento(cutterId, updatedCutters);
+    setCutters(withRendimiento);
+    syncStorage(withRendimiento, logs, jornadaActive, selectedBlock);
+    triggerToast('Envío actualizado con éxito');
   };
 
   // Helper calculation factor
@@ -638,6 +669,7 @@ export default function App() {
             setShowConfigScreen(true);
             setJornadaActive(false);
           }}
+          onUpdateActiveShipment={handleUpdateActiveShipment}
         />
       );
     }
