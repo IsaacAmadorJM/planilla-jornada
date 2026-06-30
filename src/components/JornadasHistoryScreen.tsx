@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Clock, 
-  FileText, 
-  Download, 
-  Flame, 
-  Sun, 
-  ChevronRight, 
-  TrendingUp, 
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  FileText,
+  Download,
+  Flame,
+  Sun,
+  ChevronRight,
+  TrendingUp,
   Sparkles,
   Info,
   CheckCircle
 } from 'lucide-react';
-import { PastJornada, Cutter } from '../types';
+import { PastJornada, Cutter } from './types/types';
 
 const parseTimeStringToDate = (timeStr: string): Date => {
   const [time, modifier] = timeStr.split(' ');
@@ -37,12 +37,12 @@ const getElapsedHours = (startTimeStr: string, endTimeStr?: string | null): numb
   try {
     const start = parseTimeStringToDate(startTimeStr);
     const end = endTimeStr ? parseTimeStringToDate(endTimeStr) : new Date();
-    
+
     let diffMs = end.getTime() - start.getTime();
     if (diffMs < 0) {
       diffMs += 24 * 60 * 60 * 1000;
     }
-    
+
     const diffHours = diffMs / (1000 * 60 * 60);
     return diffHours > 0 ? diffHours : 0.01;
   } catch (e) {
@@ -65,7 +65,7 @@ interface UniqueCutter {
 
 const getUniqueCuttersList = (cutters: Cutter[]) => {
   const map = new Map<number, UniqueCutter>();
-  
+
   cutters.forEach(c => {
     let existing = map.get(c.id);
     if (!existing) {
@@ -83,7 +83,7 @@ const getUniqueCuttersList = (cutters: Cutter[]) => {
       };
       map.set(c.id, existing);
     }
-    
+
     if (c.block === 'freedom') {
       existing.tabacosFreedom = c.tabacos;
       existing.incompletesFreedom = c.incompletes;
@@ -116,10 +116,10 @@ interface JornadasHistoryScreenProps {
   onClearAll?: () => void;
 }
 
-export default function JornadasHistoryScreen({ 
-  jornadas, 
-  onBack, 
-  onClearAll 
+export default function JornadasHistoryScreen({
+  jornadas,
+  onBack,
+  onClearAll
 }: JornadasHistoryScreenProps) {
   const [selectedJornada, setSelectedJornada] = useState<PastJornada | null>(null);
 
@@ -130,7 +130,7 @@ export default function JornadasHistoryScreen({
 
   const downloadJornadaExcel = (jornada: PastJornada) => {
     let csvContent = "\uFEFF"; // UTF-8 BOM to ensure Excel opens accents correctly
-    
+
     // Title / Metadata
     csvContent += `RESUMEN DE JORNADA;${jornada.date}\n`;
     csvContent += `Hora Inicio;${jornada.startTime}\n`;
@@ -139,29 +139,29 @@ export default function JornadasHistoryScreen({
     csvContent += `Total Tallos Amarela;${jornada.totalTallosAmarela}\n`;
     csvContent += `Total Tabacos Freedom;${jornada.totalTabacosFreedom}\n`;
     csvContent += `Total Tabacos Amarela;${jornada.totalTabacosAmarela}\n\n`;
-    
+
     // Consolidated Table
     csvContent += "TABLA DE COSECHA CONSOLIDADA\n";
     csvContent += "ID Cortador;Nombre;Hora Inicio;Hora Fin;Tabacos Completos B52;Tabacos Incompletos B52;Total Tallos B52;Tabacos Completos B53;Tabacos Incompletos B53;Total Tallos B53;Tallos Totales Ambos;Rendimiento (t/h)\n";
-    
+
     const uniqueList = getUniqueCuttersList(jornada.cutters);
     uniqueList.forEach(c => {
       const stemsFreedom = (c.tabacosFreedom * 42) + c.incompletesFreedom.reduce((sum, val) => sum + val, 0);
       const stemsAmarela = (c.tabacosAmarela * 42) + c.incompletesAmarela.reduce((sum, val) => sum + val, 0);
       const totalStemsAmbos = stemsFreedom + stemsAmarela;
-      
-      const incompletesFreedomStr = c.incompletesFreedom.length > 0 
-        ? c.incompletesFreedom.map(q => `${q}T`).join(' - ') 
+
+      const incompletesFreedomStr = c.incompletesFreedom.length > 0
+        ? c.incompletesFreedom.map(q => `${q}T`).join(' - ')
         : '-';
-      const incompletesAmarelaStr = c.incompletesAmarela.length > 0 
-        ? c.incompletesAmarela.map(q => `${q}T`).join(' - ') 
+      const incompletesAmarelaStr = c.incompletesAmarela.length > 0
+        ? c.incompletesAmarela.map(q => `${q}T`).join(' - ')
         : '-';
-      
+
       const endTimeStr = c.endTime || '-';
-      
+
       csvContent += `${c.id};${c.name};${c.startTime};${endTimeStr};${c.tabacosFreedom};"${incompletesFreedomStr}";${stemsFreedom};${c.tabacosAmarela};"${incompletesAmarelaStr}";${stemsAmarela};${totalStemsAmbos};${c.rendimiento}\n`;
     });
-    
+
     // Create download link
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -182,7 +182,7 @@ export default function JornadasHistoryScreen({
       <div className="flex-grow flex flex-col w-full max-w-lg mx-auto bg-background min-h-screen p-4 pb-24">
         {/* Header */}
         <header className="flex items-center gap-2 pb-4 border-b border-outline-variant/30 mb-4">
-          <button 
+          <button
             onClick={() => setSelectedJornada(null)}
             className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors"
           >
@@ -192,7 +192,7 @@ export default function JornadasHistoryScreen({
             <h1 className="font-extrabold text-base text-primary leading-tight">Detalle de Jornada</h1>
             <span className="text-xs text-on-surface-variant/70 font-semibold">{selectedJornada.date}</span>
           </div>
-          <button 
+          <button
             onClick={() => downloadJornadaExcel(selectedJornada)}
             className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all"
           >
@@ -250,11 +250,11 @@ export default function JornadasHistoryScreen({
           </h3>
           <div className="bg-white rounded-2xl border border-outline-variant/30 shadow-sm overflow-hidden divide-y divide-slate-100">
             {getUniqueCuttersList(selectedJornada.cutters).map(c => {
-              const incompletesFreedomStr = c.incompletesFreedom.length > 0 
-                ? c.incompletesFreedom.map(q => `${q}T`).join(' - ') 
+              const incompletesFreedomStr = c.incompletesFreedom.length > 0
+                ? c.incompletesFreedom.map(q => `${q}T`).join(' - ')
                 : '-';
-              const incompletesAmarelaStr = c.incompletesAmarela.length > 0 
-                ? c.incompletesAmarela.map(q => `${q}T`).join(' - ') 
+              const incompletesAmarelaStr = c.incompletesAmarela.length > 0
+                ? c.incompletesAmarela.map(q => `${q}T`).join(' - ')
                 : '-';
 
               return (
@@ -326,7 +326,7 @@ export default function JornadasHistoryScreen({
     <div className="flex-grow flex flex-col w-full max-w-lg mx-auto bg-background min-h-screen p-4 pb-24">
       {/* Header */}
       <header className="flex items-center gap-2 pb-4 border-b border-outline-variant/30 mb-6">
-        <button 
+        <button
           onClick={onBack}
           className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors"
         >

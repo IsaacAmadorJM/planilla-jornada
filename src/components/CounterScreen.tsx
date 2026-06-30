@@ -16,7 +16,7 @@ import {
   Flame,
   Sun
 } from 'lucide-react';
-import { Cutter } from '../types';
+import { Cutter } from './types/types';
 
 interface CounterScreenProps {
   cutter: Cutter;
@@ -49,9 +49,10 @@ export default function CounterScreen({
     if (!c) return [];
     if (c.history && c.history.length > 0) return c.history;
 
+    const stemsPerTabaco = c.block === 'freedom' ? 48 : 42;
     const list: Array<{ type: 'complete' | 'incomplete'; quantity: number; dispatchTime?: string }> = [];
     for (let i = 0; i < c.tabacos; i++) {
-      list.push({ type: 'complete', quantity: 42 });
+      list.push({ type: 'complete', quantity: stemsPerTabaco });
     }
     c.incompletes.forEach(stems => {
       list.push({ type: 'incomplete', quantity: stems });
@@ -378,7 +379,7 @@ export default function CounterScreen({
                     exit={{ opacity: 0, scale: 0.8 }}
                     className="bg-secondary-container text-on-secondary-container px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 shadow-sm border border-secondary-fixed"
                   >
-                    <span 
+                    <span
                       onClick={() => handleEditIncomplete(index, stems)}
                       className="cursor-pointer hover:underline"
                       title="Haz clic para modificar la cantidad de tallos"
@@ -399,11 +400,10 @@ export default function CounterScreen({
           </AnimatePresence>
         </div>
 
-        {/* Standard Label */}
-        <div className="bg-surface-container-low px-4 py-2.5 rounded-xl border border-outline-variant/20 flex justify-between items-center text-sm">
-          <span className="text-on-surface-variant">Estándar Amarela:</span>
-          <span className="font-bold text-primary">42 tallos por tabaco</span>
-        </div>
+<div className="bg-surface-container-low px-4 py-2.5 rounded-xl border border-outline-variant/20 flex justify-between items-center text-sm">
+  <span className="text-on-surface-variant">Estándar {cutter.block === 'freedom' ? 'Freedom' : 'Amarela'}:</span>
+  <span className="font-bold text-primary">{cutter.block === 'freedom' ? 48 : 42} tallos por tabaco</span>
+</div>
 
         {/* Current State Counter Box */}
         <div className="bg-primary-container text-on-primary-container p-4 rounded-2xl flex justify-between items-center shadow-md">

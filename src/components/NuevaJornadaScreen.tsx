@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Tractor, 
-  Clock, 
-  History, 
-  Play, 
-  CheckSquare, 
-  X, 
-  UserCheck, 
-  CheckCircle2, 
+import {
+  Tractor,
+  Clock,
+  History,
+  Play,
+  CheckSquare,
+  X,
+  UserCheck,
+  CheckCircle2,
   Sparkles,
   RefreshCw,
   Plus,
   Trash2
 } from 'lucide-react';
-import { Cutter, BlockType } from '../types';
+import { Cutter, BlockType } from './types/types';
 
 interface NuevaJornadaScreenProps {
   initialCutters: Cutter[];
@@ -33,7 +33,7 @@ export default function NuevaJornadaScreen({
   onStartJornada,
   onViewHistory
 }: NuevaJornadaScreenProps) {
-  
+
   // Local editable state of cutters for the selected block
   const [localCutters, setLocalCutters] = useState<Cutter[]>(() => {
     // Return all cutters for the current block
@@ -50,7 +50,7 @@ export default function NuevaJornadaScreen({
 
   // Toggle active status for a cutter row
   const handleToggleRow = (cutterId: number) => {
-    setLocalCutters(prev => 
+    setLocalCutters(prev =>
       prev.map(c => c.id === cutterId ? { ...c, isActive: !c.isActive } : c)
     );
   };
@@ -91,7 +91,7 @@ export default function NuevaJornadaScreen({
           <Tractor className="w-5 h-5 text-primary" />
           <h1 className="font-bold text-lg text-primary">Nueva Jornada</h1>
         </div>
-        <button 
+        <button
           onClick={onViewHistory}
           className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high active:scale-95 transition-all"
           aria-label="Ver Historial"
@@ -107,7 +107,7 @@ export default function NuevaJornadaScreen({
             <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
               Hora de Inicio Global
             </span>
-            <button 
+            <button
               onClick={() => setShowTimePicker(true)}
               className="w-full flex items-center justify-center gap-3 py-3.5 px-6 border-2 border-dashed border-outline-variant/50 rounded-xl hover:bg-surface-container-low transition-all active:scale-[0.98]"
             >
@@ -135,17 +135,15 @@ export default function NuevaJornadaScreen({
               .sort((a, b) => a.id - b.id)
               .map(c => {
                 return (
-                  <div 
-                    key={`row-cutter-${c.id}`} 
-                    className={`flex items-center gap-3 bg-white p-3 rounded-2xl shadow-sm border transition-all duration-150 ${
-                      c.isActive 
-                        ? 'border-outline-variant/30 bg-white' 
+                  <div
+                    key={`row-cutter-${c.id}`}
+                    className={`flex items-center gap-3 bg-white p-3 rounded-2xl shadow-sm border transition-all duration-150 ${c.isActive
+                        ? 'border-outline-variant/30 bg-white'
                         : 'border-transparent bg-slate-100 opacity-50'
-                    }`}
+                      }`}
                   >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-bold shadow-inner ${
-                      c.isActive ? 'bg-primary-fixed text-primary' : 'bg-outline-variant text-slate-500'
-                    }`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-bold shadow-inner ${c.isActive ? 'bg-primary-fixed text-primary' : 'bg-outline-variant text-slate-500'
+                      }`}>
                       {c.id}
                     </div>
                     <div className="flex-1">
@@ -161,14 +159,12 @@ export default function NuevaJornadaScreen({
                     <div className="flex items-center h-10 px-1">
                       <button
                         onClick={() => handleToggleRow(c.id)}
-                        className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          c.isActive ? 'bg-primary' : 'bg-outline-variant'
-                        }`}
+                        className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${c.isActive ? 'bg-primary' : 'bg-outline-variant'
+                          }`}
                       >
                         <span
-                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                            c.isActive ? 'translate-x-5' : 'translate-x-0'
-                          }`}
+                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${c.isActive ? 'translate-x-5' : 'translate-x-0'
+                            }`}
                         />
                       </button>
                     </div>
@@ -179,14 +175,13 @@ export default function NuevaJornadaScreen({
 
           {/* Action Trigger Button directly under the list */}
           <div className="pt-4">
-            <button 
+            <button
               onClick={handleStart}
               disabled={localCutters.filter(c => c.id > 0 && c.isActive).length === 0}
-              className={`w-full h-14 flex items-center justify-center gap-2 text-on-primary font-bold text-base rounded-xl shadow-lg transition-all duration-150 ${
-                localCutters.filter(c => c.id > 0 && c.isActive).length === 0
+              className={`w-full h-14 flex items-center justify-center gap-2 text-on-primary font-bold text-base rounded-xl shadow-lg transition-all duration-150 ${localCutters.filter(c => c.id > 0 && c.isActive).length === 0
                   ? 'bg-outline-variant cursor-not-allowed opacity-50 shadow-none text-on-surface-variant/40'
                   : 'bg-primary hover:bg-primary-container active:scale-[0.98]'
-              }`}
+                }`}
               id="btn-start-jornada"
             >
               <span>Iniciar Jornada</span>
@@ -200,7 +195,7 @@ export default function NuevaJornadaScreen({
       <AnimatePresence>
         {showTimePicker && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -208,7 +203,7 @@ export default function NuevaJornadaScreen({
             >
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-bold text-primary text-base">Hora de Inicio Global</h3>
-                <button 
+                <button
                   onClick={() => setShowTimePicker(false)}
                   className="p-1 rounded-full hover:bg-slate-100"
                 >
@@ -228,11 +223,10 @@ export default function NuevaJornadaScreen({
                       setGlobalTime(time);
                       setShowTimePicker(false);
                     }}
-                    className={`py-2 px-3 border rounded-xl text-xs font-semibold font-mono transition-all ${
-                      globalTime === time 
-                        ? 'bg-primary text-on-primary border-primary shadow-sm' 
+                    className={`py-2 px-3 border rounded-xl text-xs font-semibold font-mono transition-all ${globalTime === time
+                        ? 'bg-primary text-on-primary border-primary shadow-sm'
                         : 'border-outline-variant/40 text-on-surface-variant hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     {time}
                   </button>

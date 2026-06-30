@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Tractor, 
-  History as HistoryIcon, 
-  Settings as SettingsIcon, 
-  Trash2, 
-  RefreshCw, 
+import {
+  Tractor,
+  History as HistoryIcon,
+  Settings as SettingsIcon,
+  Trash2,
+  RefreshCw,
   CheckCircle,
   HelpCircle,
   TrendingUp,
@@ -15,17 +15,17 @@ import {
   Flame,
   Sun
 } from 'lucide-react';
-import { Cutter, DispatchLog, BlockType, PastJornada } from './types';
-import { 
-  DEFAULT_CUTTERS_FREEDOM, 
-  DEFAULT_CUTTERS_AMARELA, 
+import { Cutter, DispatchLog, BlockType, PastJornada } from './components/types/types';
+import {
+  DEFAULT_CUTTERS_FREEDOM,
+  DEFAULT_CUTTERS_AMARELA,
   DEFAULT_DISPATCH_LOGS,
   DEFAULT_SUGGESTED_TIMES
 } from './data';
 
 import ProductionLogStartScreen from './components/ProductionLogStartScreen';
 import NuevaJornadaScreen from './components/NuevaJornadaScreen';
-import PlanillaScreen from './components/PlanillaScreen';
+import { PlanillaScreen } from './components/planilla/index';
 import CounterScreen from './components/CounterScreen';
 import HistoryScreen from './components/HistoryScreen';
 import JornadasHistoryScreen from './components/JornadasHistoryScreen';
@@ -52,12 +52,12 @@ const getElapsedHours = (startTimeStr: string, endTimeStr?: string | null): numb
   try {
     const start = parseTimeStringToDate(startTimeStr);
     const end = endTimeStr ? parseTimeStringToDate(endTimeStr) : new Date();
-    
+
     let diffMs = end.getTime() - start.getTime();
     if (diffMs < 0) {
       diffMs += 24 * 60 * 60 * 1000;
     }
-    
+
     const diffHours = diffMs / (1000 * 60 * 60);
     return diffHours > 0 ? diffHours : 0.01;
   } catch (e) {
@@ -72,9 +72,9 @@ const recalculateCutterRendimiento = (cutterId: number, currentCutters: Cutter[]
       const totalCompleteTabacos = history.filter(h => h.type === 'complete').length;
       const totalIncompleteStems = history.filter(h => h.type === 'incomplete').reduce((acc, curr) => acc + curr.quantity, 0);
       const totalStems = (totalCompleteTabacos * 42) + totalIncompleteStems;
-      
+
       if (totalStems === 0) return { ...c, rendimiento: 0 };
-      
+
       const hours = getElapsedHours(c.startTime, c.isFinished ? c.endTime : null);
       const rendimiento = Math.round(totalStems / hours);
       return { ...c, rendimiento };
@@ -86,7 +86,7 @@ const recalculateCutterRendimiento = (cutterId: number, currentCutters: Cutter[]
 export default function App() {
   // Navigation active tab: 'counter' | 'history' | 'settings' | 'jornadas_history'
   const [activeTab, setActiveTab] = useState<'counter' | 'history' | 'settings' | 'jornadas_history'>('counter');
-  
+
   // App states
   const [jornadaActive, setJornadaActive] = useState<boolean>(false);
   const [showConfigScreen, setShowConfigScreen] = useState<boolean>(false);
@@ -94,7 +94,7 @@ export default function App() {
   const [cutters, setCutters] = useState<Cutter[]>([]);
   const [logs, setLogs] = useState<DispatchLog[]>([]);
   const [suggestedTimes, setSuggestedTimes] = useState<string[]>([]);
-  
+
   // Past jornadas history
   const [jornadasHistory, setJornadasHistory] = useState<PastJornada[]>([]);
   const [selectedPastJornadaSummary, setSelectedPastJornadaSummary] = useState<PastJornada | null>(null);
@@ -116,7 +116,7 @@ export default function App() {
 
     if (savedJornada) setJornadaActive(JSON.parse(savedJornada));
     if (savedBlock) setSelectedBlock(savedBlock as BlockType);
-    
+
     if (savedCutters) {
       setCutters(JSON.parse(savedCutters));
     } else {
@@ -169,7 +169,7 @@ export default function App() {
       block: 'amarela' as const
     }));
     const updatedCutters = [...freedomCutters, ...amarelaCutters];
-    
+
     setCutters(updatedCutters);
     setJornadaActive(true);
     setShowConfigScreen(false);
@@ -181,7 +181,7 @@ export default function App() {
     const updatedCutters = cutters.map(c => {
       if (c.id === cutterId && c.block === selectedBlock) {
         const totalCompleted = c.tabacos + completeTabacos;
-        
+
         // Append history entries
         const currentHistory = c.history ? [...c.history] : [];
         for (let i = 0; i < completeTabacos; i++) {
@@ -212,7 +212,7 @@ export default function App() {
       if (c.id === cutterId && c.block === selectedBlock) {
         // Filter out history items that belong to the current active shipment (no dispatchTime)
         const oldHistory = c.history ? c.history.filter(h => !!h.dispatchTime) : [];
-        
+
         // Construct new history items for this shipment
         const newHistory = [...oldHistory];
         for (let i = 0; i < completeTabacos; i++) {
@@ -279,9 +279,11 @@ export default function App() {
   // Record dispatch and reset tabacos count
   const handleHacerEnvio = () => {
     const activeBlockCutters = cutters.filter(c => c.block === selectedBlock && c.isActive);
-    const sumTabacos = activeBlockCutters.reduce((acc, curr) => acc + curr.tabacos, 0);
+
+    // ✅ CORREGIDO: Contar TODOS los tabacos (completos + incompletos)
+    const sumTabacos = activeBlockCutters.reduce((acc, curr) => acc + curr.tabacos + curr.incompletes.length, 0);
     const sumIncompletes = activeBlockCutters.reduce((acc, curr) => acc + curr.incompletes.reduce((a, b) => a + b, 0), 0);
-    const sumTallos = (sumTabacos * 42) + sumIncompletes;
+    const sumTallos = (activeBlockCutters.reduce((acc, curr) => acc + curr.tabacos, 0) * 42) + sumIncompletes;
 
     if (sumTabacos === 0 && sumIncompletes === 0) {
       alert('No hay producción registrada en este bloque para despachar.');
@@ -291,17 +293,26 @@ export default function App() {
     const options = { hour: '2-digit', minute: '2-digit' } as const;
     const nowTime = new Date().toLocaleTimeString('es-ES', options);
 
+    // ✅ CORREGIDO: Mostrar TODOS los cortadores con producción (completos O incompletos)
+    const details = activeBlockCutters
+      .filter(c => c.tabacos > 0 || c.incompletes.length > 0)
+      .map(c => {
+        const total = c.tabacos + c.incompletes.length;
+        const name = c.id === 0 ? 'Apoyo' : c.name;
+        // ✅ Mostrar si tiene incompletos
+        const incompletesInfo = c.incompletes.length > 0 ? ` (${c.incompletes.length} inc.)` : '';
+        return `${total} ${name}${incompletesInfo}`;
+      })
+      .join(', ');
+
     const newLog: DispatchLog = {
       id: `dispatch-${Date.now()}`,
       timestamp: nowTime,
       date: 'Hoy',
-      tabacos: sumTabacos,
+      tabacos: sumTabacos, // ✅ Ahora incluye incompletos
       tallos: sumTallos,
       block: selectedBlock,
-      details: activeBlockCutters
-        .filter(c => c.tabacos > 0)
-        .map(c => `${c.tabacos} ${c.name}`)
-        .join(', ') || 'Tabacos variados'
+      details: details || 'Tabacos variados'
     };
 
     // Reset counters of cutters in this block for the current shipment, preserving history with dispatch times
@@ -327,7 +338,7 @@ export default function App() {
     setCutters(updatedCutters);
     setLogs(updatedLogs);
     syncStorage(updatedCutters, updatedLogs, jornadaActive, selectedBlock);
-    
+
     // Switch to history tab to let them see the shipment
     setActiveTab('history');
     triggerToast(`¡Despacho enviado! ${sumTabacos} tabacos (${sumTallos.toLocaleString()} tallos) registrados.`);
@@ -499,7 +510,7 @@ export default function App() {
               </div>
             </div>
 
-            <button 
+            <button
               onClick={() => {
                 let csvContent = "\uFEFF";
                 csvContent += `RESUMEN DE JORNADA;${selectedPastJornadaSummary.date}\n`;
@@ -509,11 +520,11 @@ export default function App() {
                 csvContent += `Total Tallos Amarela;${selectedPastJornadaSummary.totalTallosAmarela}\n`;
                 csvContent += `Total Tabacos Freedom;${selectedPastJornadaSummary.totalTabacosFreedom}\n`;
                 csvContent += `Total Tabacos Amarela;${selectedPastJornadaSummary.totalTabacosAmarela}\n\n`;
-                
+
                 // Consolidated Table
                 csvContent += "TABLA DE COSECHA CONSOLIDADA\n";
                 csvContent += "ID Cortador;Nombre;Hora Inicio;Hora Fin;Tabacos Completos B52;Tabacos Incompletos B52;Total Tallos B52;Tabacos Completos B53;Tabacos Incompletos B53;Total Tallos B53;Tallos Totales Ambos;Rendimiento (t/h)\n";
-                
+
                 // Inline grouping by cutter ID
                 const map = new Map<number, any>();
                 selectedPastJornadaSummary.cutters.forEach(c => {
@@ -543,22 +554,22 @@ export default function App() {
                     if (!existing.endTime && c.endTime) existing.endTime = c.endTime;
                   }
                 });
-                
+
                 const uniqueList = Array.from(map.values()).sort((a, b) => a.id - b.id);
                 uniqueList.forEach(c => {
                   const stemsFreedom = (c.tabacosFreedom * 42) + c.incompletesFreedom.reduce((sum, val) => sum + val, 0);
                   const stemsAmarela = (c.tabacosAmarela * 42) + c.incompletesAmarela.reduce((sum, val) => sum + val, 0);
                   const totalStemsAmbos = stemsFreedom + stemsAmarela;
-                  
-                  const incompletesFreedomStr = c.incompletesFreedom.length > 0 
-                    ? c.incompletesFreedom.map(q => `${q}T`).join(' - ') 
+
+                  const incompletesFreedomStr = c.incompletesFreedom.length > 0
+                    ? c.incompletesFreedom.map(q => `${q}T`).join(' - ')
                     : '-';
-                  const incompletesAmarelaStr = c.incompletesAmarela.length > 0 
-                    ? c.incompletesAmarela.map(q => `${q}T`).join(' - ') 
+                  const incompletesAmarelaStr = c.incompletesAmarela.length > 0
+                    ? c.incompletesAmarela.map(q => `${q}T`).join(' - ')
                     : '-';
-                  
+
                   const endTimeStr = c.endTime || '-';
-                  
+
                   // Rendimiento calculation:
                   const parseTime = (timeStr: string): Date => {
                     const [time, modifier] = timeStr.split(' ');
@@ -571,7 +582,7 @@ export default function App() {
                     d.setHours(hours, minutes, 0, 0);
                     return d;
                   };
-                  
+
                   let hours = 1;
                   try {
                     const start = parseTime(c.startTime);
@@ -580,13 +591,13 @@ export default function App() {
                     if (diffMs < 0) diffMs += 24 * 60 * 60 * 1000;
                     hours = diffMs / (1000 * 60 * 60);
                     if (hours <= 0) hours = 0.01;
-                  } catch (e) {}
-                  
+                  } catch (e) { }
+
                   const yieldVal = totalStemsAmbos > 0 ? Math.round(totalStemsAmbos / hours) : 0;
-                  
+
                   csvContent += `${c.id};${c.name};${c.startTime};${endTimeStr};${c.tabacosFreedom};"${incompletesFreedomStr}";${stemsFreedom};${c.tabacosAmarela};"${incompletesAmarelaStr}";${stemsAmarela};${totalStemsAmbos};${yieldVal}\n`;
                 });
-                
+
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement("a");
@@ -747,7 +758,7 @@ export default function App() {
             <div className="bg-white rounded-2xl border border-outline-variant/30 shadow-sm p-4 space-y-3">
               <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Historial & Mantenimiento</h3>
 
-              <button 
+              <button
                 onClick={() => setActiveTab('jornadas_history')}
                 className="w-full flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-outline-variant/45 text-left text-sm font-semibold text-primary transition-all cursor-pointer"
               >
@@ -758,7 +769,7 @@ export default function App() {
                 <span className="text-[10px] bg-primary-fixed text-primary px-2 py-0.5 rounded-full font-bold">Ver Todo</span>
               </button>
 
-              <button 
+              <button
                 onClick={handleRestoreDefaults}
                 className="w-full flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-outline-variant/45 text-left text-sm font-semibold text-primary transition-all"
               >
@@ -769,7 +780,7 @@ export default function App() {
                 <span className="text-[10px] bg-primary-fixed text-primary px-2 py-0.5 rounded-full font-bold">Por Defecto</span>
               </button>
 
-              <button 
+              <button
                 onClick={handleClearHistory}
                 className="w-full flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-outline-variant/45 text-left text-sm font-semibold text-primary transition-all"
               >
@@ -780,7 +791,7 @@ export default function App() {
               </button>
 
               {jornadaActive && (
-                <button 
+                <button
                   onClick={handleEndEntireJornada}
                   className="w-full flex items-center justify-between p-3.5 bg-error/5 hover:bg-error/10 rounded-xl border border-error/20 text-left text-sm font-bold text-error transition-all"
                 >
@@ -806,7 +817,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col font-sans select-none relative">
-      
+
       {/* Toast Feedback Banner */}
       {toastMessage && (
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-[150] bg-primary text-on-primary font-bold text-xs py-3 px-6 rounded-full shadow-2xl flex items-center gap-2 border border-primary-container animate-bounce">
@@ -822,18 +833,17 @@ export default function App() {
 
       {/* Bottom NavBar (Sticky fixed bottom) */}
       <nav className="bg-surface shadow-[0_-1px_6px_0_rgba(0,0,0,0.06)] fixed bottom-0 left-0 right-0 h-20 w-full z-50 flex justify-around items-center px-4 border-t border-outline-variant/30">
-        
+
         {/* Tab 1: Counter */}
-        <button 
+        <button
           onClick={() => {
             setActiveTab('counter');
             setSelectedCutter(null);
           }}
-          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${
-            activeTab === 'counter' 
-              ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold' 
-              : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
-          }`}
+          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${activeTab === 'counter'
+            ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold'
+            : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
+            }`}
           aria-current={activeTab === 'counter' ? 'page' : undefined}
         >
           <Tractor className={`w-5 h-5 ${activeTab === 'counter' ? 'fill-current' : ''}`} />
@@ -841,32 +851,30 @@ export default function App() {
         </button>
 
         {/* Tab 2: History */}
-        <button 
+        <button
           onClick={() => {
             setActiveTab('history');
             setSelectedCutter(null);
           }}
-          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${
-            activeTab === 'history' 
-              ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold' 
-              : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
-          }`}
+          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${activeTab === 'history'
+            ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold'
+            : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
+            }`}
         >
           <HistoryIcon className="w-5 h-5" />
           <span className="text-[11px] mt-1">History</span>
         </button>
 
         {/* Tab 3: Settings */}
-        <button 
+        <button
           onClick={() => {
             setActiveTab('settings');
             setSelectedCutter(null);
           }}
-          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${
-            activeTab === 'settings' 
-              ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold' 
-              : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
-          }`}
+          className={`flex flex-col items-center justify-center transition-all duration-150 rounded-full px-6 py-2 ${activeTab === 'settings'
+            ? 'bg-secondary-container text-on-secondary-container scale-100 shadow-sm font-bold'
+            : 'text-on-surface-variant/75 opacity-70 hover:opacity-100 px-4'
+            }`}
         >
           <SettingsIcon className="w-5 h-5" />
           <span className="text-[11px] mt-1">Settings</span>

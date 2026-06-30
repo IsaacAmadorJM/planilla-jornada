@@ -1,4 +1,4 @@
-import { Cutter, DispatchLog } from './types';
+import { Cutter, DispatchLog } from './components/types/types';
 
 export const DEFAULT_SUGGESTED_TIMES: string[] = [
   '06:00 AM',
@@ -6,7 +6,7 @@ export const DEFAULT_SUGGESTED_TIMES: string[] = [
   '06:15 AM',
   '06:20 AM',
   '06:30 AM',
-  '07:00 PM'
+  '07:00 AM'
 ];
 
 export const DEFAULT_CUTTERS_FREEDOM: Cutter[] = [
@@ -143,6 +143,32 @@ export const DEFAULT_CUTTERS_FREEDOM: Cutter[] = [
   {
     id: 10,
     name: 'Angie',
+    isActive: true,
+    tabacos: 0,
+    incompletes: [],
+    history: [],
+    startTime: '06:00 AM',
+    endTime: null,
+    isFinished: false,
+    rendimiento: 0,
+    block: 'freedom'
+  },
+  {
+    id: 11,
+    name: 'Maria',
+    isActive: true,
+    tabacos: 0,
+    incompletes: [],
+    history: [],
+    startTime: '06:00 AM',
+    endTime: null,
+    isFinished: false,
+    rendimiento: 0,
+    block: 'freedom'
+  },
+  {
+    id: 12,
+    name: 'Alejandra',
     isActive: true,
     tabacos: 0,
     incompletes: [],
